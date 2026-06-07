@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Generator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue:       #2152CC;
+    --blue-dark:  #1640A8;
+    --blue-light: #EEF3FF;
+    --blue-mid:   #C0CFFA;
+    --white:      #FFFFFF;
+    --surface:    #F6F8FF;
+    --border:     #D0DAEE;
+    --text:       #111827;
+    --text-2:     #4B5563;
+    --text-3:     #9CA3AF;
+    --font-mono:  'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2.5rem 1rem 4rem;
+  }
+
+  .wrap { width: 100%; max-width: 460px; }
+
+  /* ── Header ── */
+  .header { text-align: center; margin-bottom: 1.75rem; }
+  .hdr-icon {
+    width: 54px; height: 54px; border-radius: 14px;
+    background: var(--blue); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; margin: 0 auto 14px;
+  }
+  .hdr-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .hdr-sub   { font-size: 14px; color: var(--text-2); }
+
+  /* ── Card ── */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  /* ── Output section ── */
+  .out-section { padding: 1.25rem; border-bottom: 1px solid var(--border); }
+
+  .out-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+  }
+  .out-text {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.6;
+    flex: 1;
+  }
+  .out-text.placeholder {
+    color: var(--text-3);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    font-style: italic;
+  }
+
+  /* Copy + Regenerate buttons */
+  .btn-row { display: flex; gap: 10px; }
+  .action-btn {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid var(--blue);
+    background: var(--white);
+    color: var(--blue);
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .action-btn:hover  { background: var(--blue-light); }
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn i { font-size: 17px; }
+
+  /* Strength meter */
+  .str-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .bars    { display: flex; gap: 4px; flex: 1; }
+  .bar     { flex: 1; height: 5px; border-radius: 99px; background: #E5E7EB; transition: background 0.3s; }
+  .str-lbl { font-size: 12px; font-weight: 600; min-width: 72px; text-align: right; color: var(--text-3); }
+
+  /* Copy progress bar */
+  .copy-progress { height: 3px; border-radius: 99px; background: var(--blue); width: 0; transition: width 0.1s; margin-top: 10px; }
+
+  /* ── Body section ── */
+  .body-section { padding: 1.25rem; }
+
+  .field-label {
+    font-size: 11px; font-weight: 700; color: var(--blue);
+    letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 10px;
+  }
+
+  /* Slider */
+  .len-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; }
+  .len-range {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 99px; outline: none; cursor: pointer;
+  }
+  .len-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--white); border: 2.5px solid var(--blue);
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .len-range::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  .len-range::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--white); border: 2.5px solid var(--blue); cursor: pointer;
+  }
+  .len-pill {
+    background: var(--blue); color: #fff;
+    border-radius: 8px; padding: 5px 13px;
+    font-size: 15px; font-weight: 700;
+    min-width: 42px; text-align: center;
+  }
+
+  /* Checkboxes */
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; }
+
+  .check-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 13px 14px;
+    cursor: pointer; user-select: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .check-item:hover { border-color: var(--blue-mid); background: var(--blue-light); }
+  .check-item.on    { border-color: var(--blue); background: var(--blue-light); }
+  .check-item:focus { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .custom-cb {
+    width: 20px; height: 20px; border-radius: 5px;
+    border: 2px solid var(--border); background: var(--white);
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .check-item.on .custom-cb { background: var(--blue); border-color: var(--blue); }
+
+  .cb-tick { opacity: 0; transition: opacity 0.15s; }
+  .check-item.on .cb-tick { opacity: 1; }
+
+  .check-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--white); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--text-2); flex-shrink: 0;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .check-item.on .check-icon { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  .check-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .check-item.on .check-name { color: #1640A8; }
+  .check-eg { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); margin-top: 2px; }
+  .check-item.on .check-eg { color: #5B78C0; }
+
+  /* Generate button */
+  .gen-btn {
+    width: 100%; padding: 14px;
+    background: var(--blue); color: #fff;
+    border: none; border-radius: 10px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .gen-btn:hover  { background: var(--blue-dark); }
+  .gen-btn:active { transform: scale(0.98); }
+  .gen-btn i { font-size: 19px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="header">
+    <div class="hdr-icon"><i class="ti ti-lock" aria-hidden="true"></i></div>
+    <p class="hdr-title">Password Generator</p>
+    <p class="hdr-sub">Create a strong, random password instantly</p>
+  </div>
+
+  <div class="card">
+
+    <!-- Output -->
+    <div class="out-section">
+      <div class="out-box">
+        <span class="out-text placeholder" id="out-text">Your password will appear here…</span>
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn" id="copy-btn" aria-label="Copy password" onclick="copyPwd()">
+          <i class="ti ti-copy" aria-hidden="true"></i> Copy
+        </button>
+        <button class="action-btn" aria-label="Regenerate password" onclick="generate()">
+          <i class="ti ti-refresh" aria-hidden="true"></i> Regenerate
+        </button>
+      </div>
+
+      <div class="str-row">
+        <div class="bars">
+          <div class="bar" id="b1"></div>
+          <div class="bar" id="b2"></div>
+          <div class="bar" id="b3"></div>
+          <div class="bar" id="b4"></div>
+        </div>
+        <span class="str-lbl" id="str-lbl">No password</span>
+      </div>
+      <div class="copy-progress" id="cp-bar"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="body-section">
+
+      <div class="field-label">Password length</div>
+      <div class="len-row">
+        <span style="font-size:12px;color:var(--text-3)">5</span>
+        <input type="range" class="len-range" id="len" min="5" max="30" value="16" step="1">
+        <span style="font-size:12px;color:var(--text-3)">30</span>
+        <span class="len-pill" id="len-out">16</span>
+      </div>
+
+      <div class="field-label">Include characters</div>
+      <div class="checks">
+
+        <div class="check-item on" id="c-upper" onclick="toggle('upper')" role="checkbox" aria-checked="true" tabindex="0">
+          <div class="custom-cb">
+            <svg class="cb-tick" width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <polyline points="2,6 5,9 10,3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="check-icon"><i class="ti ti-letter-case" aria-hidden="true"></i></div>
+          <div>
+            <div class="check-name">Uppercase</div>
+            <div class="check-eg">A B C D</div>
+          </div>
+        </div>
+
+        <div class="check-item on" id="c-lower" onclick="toggle('lower')" role="checkbox" aria-checked="true" tabindex="0">
+          <div class="custom-cb">
+            <svg class="cb-tick" width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <polyline points="2,6 5,9 10,3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="check-icon"><i class="ti ti-letter-case-lower" aria-hidden="true"></i></div>
+          <div>
+            <div class="check-name">Lowercase</div>
+            <div class="check-eg">a b c d</div>
+          </div>
+        </div>
+
+        <div class="check-item on" id="c-num" onclick="toggle('num')" role="checkbox" aria-checked="true" tabindex="0">
+          <div class="custom-cb">
+            <svg class="cb-tick" width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <polyline points="2,6 5,9 10,3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="check-icon"><i class="ti ti-number" aria-hidden="true"></i></div>
+          <div>
+            <div class="check-name">Numbers</div>
+            <div class="check-eg">1 2 3 4</div>
+          </div>
+        </div>
+
+        <div class="check-item on" id="c-sym" onclick="toggle('sym')" role="checkbox" aria-checked="true" tabindex="0">
+          <div class="custom-cb">
+            <svg class="cb-tick" width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <polyline points="2,6 5,9 10,3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="check-icon"><i class="ti ti-asterisk" aria-hidden="true"></i></div>
+          <div>
+            <div class="check-name">Symbols</div>
+            <div class="check-eg">@ # ! $</div>
+          </div>
+        </div>
+
+      </div>
+
+      <button class="gen-btn" onclick="generate()">
+        <i class="ti ti-sparkles" aria-hidden="true"></i> Generate Password
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const sets = {
+    upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower: 'abcdefghijklmnopqrstuvwxyz',
+    num:   '0123456789',
+    sym:   '!@#$%^&*()-_=+[]{}|;:,.<>?'
+  };
+  const active = { upper: true, lower: true, num: true, sym: true };
+  let currentPwd = '';
+
+  const slider = document.getElementById('len');
+  const lenOut  = document.getElementById('len-out');
+
+  function updateSlider() {
+    const pct = ((slider.value - 5) / (30 - 5)) * 100;
+    slider.style.background =
+      `linear-gradient(to right, #2152CC 0%, #2152CC ${pct}%, #D0DAEE ${pct}%, #D0DAEE 100%)`;
+    lenOut.textContent = slider.value;
+  }
+  slider.addEventListener('input', updateSlider);
+  updateSlider();
+
+  function toggle(k) {
+    const count = Object.values(active).filter(Boolean).length;
+    if (active[k] && count === 1) return;
+    active[k] = !active[k];
+    const el = document.getElementById('c-' + k);
+    el.classList.toggle('on', active[k]);
+    el.setAttribute('aria-checked', String(active[k]));
+  }
+
+  document.querySelectorAll('.check-item').forEach(el => {
+    el.addEventListener('keydown', e => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); el.click(); }
+    });
+  });
+
+  function generate() {
+    const len = parseInt(slider.value);
+    let pool = '';
+    const guaranteed = [];
+    for (const [k, v] of Object.entries(sets)) {
+      if (active[k]) {
+        pool += v;
+        guaranteed.push(v[Math.floor(Math.random() * v.length)]);
+      }
+    }
+    const arr = Array.from(
+      { length: len - guaranteed.length },
+      () => pool[Math.floor(Math.random() * pool.length)]
+    );
+    const all = [...guaranteed, ...arr];
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [all[i], all[j]] = [all[j], all[i]];
+    }
+    currentPwd = all.join('');
+    const el = document.getElementById('out-text');
+    el.textContent = currentPwd;
+    el.classList.remove('placeholder');
+    updateStrength(currentPwd);
+  }
+
+  function updateStrength(pwd) {
+    let s = 0;
+    if (pwd.length >= 8)  s++;
+    if (pwd.length >= 14) s++;
+    if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) s++;
+    if (/[0-9]/.test(pwd)) s++;
+    if (/[^A-Za-z0-9]/.test(pwd)) s++;
+    const lvl   = s <= 1 ? 0 : s <= 2 ? 1 : s <= 3 ? 2 : s <= 4 ? 3 : 4;
+    const cols  = ['#EF4444','#F59E0B','#F59E0B','#10B981','#059669'];
+    const txts  = ['#B91C1C','#92400E','#92400E','#065F46','#064E3B'];
+    const names = ['Weak','Fair','Good','Strong','Very strong'];
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById('b' + i).style.background =
+        i <= lvl + 1 ? cols[lvl] : '#E5E7EB';
+    }
+    const sl = document.getElementById('str-lbl');
+    sl.textContent = names[lvl];
+    sl.style.color = txts[lvl];
+  }
+
+  function copyPwd() {
+    if (!currentPwd) return;
+    navigator.clipboard.writeText(currentPwd).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i> Copied!';
+      btn.style.background     = '#EEF3FF';
+      btn.style.borderColor    = '#059669';
+      btn.style.color          = '#065F46';
+      const bar = document.getElementById('cp-bar');
+      bar.style.transition = 'width 1.8s linear';
+      bar.style.width = '100%';
+      setTimeout(() => {
+        btn.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i> Copy';
+        btn.style.background  = '';
+        btn.style.borderColor = '';
+        btn.style.color       = '';
+        bar.style.transition  = 'width 0.1s';
+        bar.style.width       = '0';
+      }, 2000);
+    });
+  }
+</script>
+
+</body>
+</html>
